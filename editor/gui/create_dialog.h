@@ -73,6 +73,8 @@ class CreateDialog : public ConfirmationDialog {
 	bool allow_abstract_scripts = false;
 	String icon_fallback;
 	String preferred_search_result_type;
+	String preferred_language;
+	bool prefer_language;
 
 	Button *favorite = nullptr;
 	Vector<String> favorite_list;
@@ -150,6 +152,7 @@ public:
 
 	void popup_create(bool p_dont_clear, bool p_replace_mode = false, const String &p_current_type = "", const String &p_current_name = "");
 	void for_inherit();
+	void set_preferred_language(const StringName &p_preferred_language) { preferred_language = p_preferred_language; }
 
 	CreateDialog();
 };

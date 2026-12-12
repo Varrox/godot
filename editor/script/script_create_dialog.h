@@ -73,6 +73,7 @@ class ScriptCreateDialog : public ConfirmationDialog {
 	bool supports_built_in = false;
 	bool can_inherit_from_file = false;
 	bool is_parent_name_valid = false;
+	bool is_parent_language_valid = false;
 	bool is_built_in = false;
 	bool is_using_templates = true;
 	bool built_in_enabled = true;
@@ -95,7 +96,7 @@ class ScriptCreateDialog : public ConfirmationDialog {
 	void _language_changed(int l = 0);
 	void _built_in_pressed();
 	void _use_template_pressed();
-	bool _validate_parent(const String &p_string);
+	bool _validate_parent(const String &p_string, bool *r_parent_language_valid);
 	String _validate_path(const String &p_path, bool p_file_must_exist, bool *r_path_valid = nullptr);
 	void _parent_name_changed(const String &p_parent);
 	void _template_changed(int p_template = 0);

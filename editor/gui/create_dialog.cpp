@@ -92,6 +92,7 @@ void CreateDialog::popup_create(bool p_dont_clear, bool p_replace_mode, const St
 
 void CreateDialog::for_inherit() {
 	allow_abstract_scripts = true;
+	prefer_language = true;
 }
 
 void CreateDialog::_fill_type_list() {
@@ -403,6 +404,7 @@ void CreateDialog::_configure_search_option_item(TreeItem *r_item, const StringN
 	bool script_type = ScriptServer::is_global_class(p_type);
 	bool is_abstract = false;
 	bool is_custom_type = false;
+	bool is_incompatible = false;
 	String type_name;
 	String text;
 	if (p_type_category == TypeCategory::CPP_TYPE) {
@@ -418,6 +420,10 @@ void CreateDialog::_configure_search_option_item(TreeItem *r_item, const StringN
 
 		if (!allow_abstract_scripts) {
 			is_abstract = ScriptServer::is_global_class_abstract(p_type);
+		}
+
+		if (prefer_language) {
+			is_incompatible = ScriptServer::get_global_class_language(p_type) != preferred_language;
 		}
 
 		String tooltip = TTR("Script path: %s");
@@ -449,7 +455,7 @@ void CreateDialog::_configure_search_option_item(TreeItem *r_item, const StringN
 	r_item->set_metadata(0, meta);
 
 	bool can_instantiate = (p_type_category == TypeCategory::CPP_TYPE && ClassDB::can_instantiate(p_type)) ||
-			(p_type_category == TypeCategory::OTHER_TYPE && !(!allow_abstract_scripts && is_abstract));
+			(p_type_category == TypeCategory::OTHER_TYPE && !(!allow_abstract_scripts && is_abstract) && !(prefer_language && is_incompatible));
 	bool instantiable = can_instantiate && !(ClassDB::class_exists(p_type) && ClassDB::is_virtual(p_type));
 
 	r_item->set_meta(SNAME("__instantiable"), instantiable);
@@ -468,6 +474,8 @@ void CreateDialog::_configure_search_option_item(TreeItem *r_item, const StringN
 		r_item->add_button(0, get_editor_theme_icon("StatusError"), 0, false, TTR("This class is marked as deprecated."));
 	} else if (is_experimental) {
 		r_item->add_button(0, get_editor_theme_icon("NodeWarning"), 0, false, TTR("This class is marked as experimental."));
+	} else if (is_incompatible) {
+		r_item->add_button(0, get_editor_theme_icon("StatusError"), 0, false, vformat(TTR("This class is not in a language compatible with %s."), preferred_language));
 	}
 
 	if (!search_box->get_text().is_empty()) {

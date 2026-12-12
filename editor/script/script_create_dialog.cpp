@@ -218,7 +218,11 @@ void ScriptCreateDialog::set_inheritance_base_type(const String &p_base) {
 	base_type = p_base;
 }
 
-bool ScriptCreateDialog::_validate_parent(const String &p_string) {
+bool ScriptCreateDialog::_validate_parent(const String &p_string, bool *r_parent_language_valid) {
+	if (r_parent_language_valid) {
+		*r_parent_language_valid = false;
+	}
+
 	if (p_string.length() == 0) {
 		return false;
 	}
@@ -230,7 +234,20 @@ bool ScriptCreateDialog::_validate_parent(const String &p_string) {
 		}
 	}
 
-	return EditorNode::get_editor_data().is_type_recognized(p_string);
+	if (EditorNode::get_editor_data().is_type_recognized(p_string)) {
+		if (!ClassDB::class_exists(p_string)) {
+			bool parent_valid_language = ScriptServer::get_global_class_language(p_string) == language_menu->get_item_text(language_menu->get_selected());
+
+			if (r_parent_language_valid) {
+				*r_parent_language_valid = parent_valid_language;
+			}
+		} else if (r_parent_language_valid) {
+			*r_parent_language_valid = true;
+		}
+		return true;
+	}
+
+	return false;
 }
 
 String ScriptCreateDialog::_validate_path(const String &p_path, bool p_file_must_exist, bool *r_path_valid) {
@@ -303,7 +320,7 @@ String ScriptCreateDialog::_validate_path(const String &p_path, bool p_file_must
 }
 
 void ScriptCreateDialog::_parent_name_changed(const String &p_parent) {
-	is_parent_name_valid = _validate_parent(parent_name->get_text());
+	is_parent_name_valid = _validate_parent(parent_name->get_text(), &is_parent_language_valid);
 	validation_panel->update();
 }
 
@@ -499,6 +516,7 @@ void ScriptCreateDialog::_create() {
 
 void ScriptCreateDialog::_browse_class_in_tree() {
 	select_class->set_base_type(base_type);
+	select_class->set_preferred_language(language_menu->get_item_text(language_menu->get_selected()));
 	select_class->popup_create(true);
 	select_class->set_title(vformat(TTR("Inherit %s"), base_type));
 	select_class->set_ok_button_text(TTR("Inherit"));
@@ -632,6 +650,10 @@ void ScriptCreateDialog::_update_dialog() {
 
 	if (!is_parent_name_valid && is_new_script_created) {
 		validation_panel->set_message(MSG_ID_SCRIPT, TTRC("Invalid inherited parent name or path."), EditorValidationPanel::MSG_ERROR);
+	}
+
+	if (!is_parent_language_valid && !(!is_parent_name_valid && is_new_script_created)) {
+		validation_panel->set_message(MSG_ID_SCRIPT, TTRC("Inherited parent language incompatible with selected language."), EditorValidationPanel::MSG_ERROR);
 	}
 
 	if (validation_panel->is_valid() && !is_new_script_created) {
